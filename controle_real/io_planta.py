@@ -117,38 +117,48 @@ class TagsSimulados:
 
 # =============================================================================================
 class TagsOPC:
-    """Cliente OPC UA (asyncua.sync). Lê os 10 sinais e escreve os 4 comandos pelos NodeIds de config.py."""
+    """Cliente OPC DA (OpenOPC). Lê os 10 sinais e escreve os 4 comandos pelos nomes em config.py."""
 
     def __init__(self):
-        from asyncua.sync import Client
-        from asyncua import ua
-        self.ua = ua
-        self.cli = Client(cfg.OPC_URL, timeout=cfg.OPC_TIMEOUT)
-        if cfg.OPC_USUARIO:
-            self.cli.set_user(cfg.OPC_USUARIO)
-            self.cli.set_password(cfg.OPC_SENHA)
-        self.cli.connect()
-        self.nodes_le = {**{tk: self.cli.get_node(n) for tk, n in cfg.NODES_NIVEL.items()},
-                         **{p: self.cli.get_node(n) for p, n in cfg.NODES_VAZAO.items()}}
-        self.nodes_esc = {p: self.cli.get_node(n) for p, n in cfg.NODES_BOMBA.items()}
-        self.vtipo = getattr(ua.VariantType, cfg.TIPO_COMANDO_OPC)
+        import OpenOPC
+        import pywintypes
+        pywintypes.datetime = pywintypes.TimeType
+
+        self.opc = OpenOPC.client()
+        if "::" in cfg.OPC_SERVER:
+            self.opc.connect(cfg.OPC_SERVER)
+        elif cfg.OPC_HOST:
+            self.opc.connect(cfg.OPC_SERVER, cfg.OPC_HOST)
+        else:
+            self.opc.connect(cfg.OPC_SERVER)
+
+        self.mapa_le = {**cfg.TAGS_NIVEL, **cfg.TAGS_VAZAO}
+        self.nomes_le = list(self.mapa_le.keys())
+        self.tags_le = [self.mapa_le[k] for k in self.nomes_le]
+        self.tags_esc = dict(cfg.TAGS_BOMBA)
 
     def ler(self):
-        nomes = list(self.nodes_le)
-        valores = self.cli.read_values([self.nodes_le[n] for n in nomes])
-        return {n: float(v) for n, v in zip(nomes, valores)}
+        leituras = self.opc.read(self.tags_le)
+        out = {}
+        for nome, (tag, val, qual, ts) in zip(self.nomes_le, leituras):
+            if val is None or (qual is not None and "Good" not in str(qual)):
+                raise RuntimeError(f"Leitura OPC ruim em {nome} ({tag}): val={val}, qual={qual}")
+            out[nome] = float(val)
+        return out
 
     def escrever(self, comandos):
-        for p, v in comandos.items():
-            val = int(round(v)) if "Int" in cfg.TIPO_COMANDO_OPC else float(v)
-            self.nodes_esc[p].write_value(self.ua.Variant(val, self.vtipo))
+        pares = [(self.tags_esc[p], float(v)) for p, v in comandos.items()]
+        res = self.opc.write(pares)
+        for tag, status in res:
+            if str(status) != "Success":
+                raise RuntimeError(f"Falha ao escrever {tag}: {status}")
 
     def avancar(self, dt):
-        pass                     # a planta real avança sozinha; o laço principal espera Ts
+        pass  # a planta real avança sozinha; o laço principal espera Ts
 
     def fechar(self):
         try:
-            self.cli.disconnect()
+            self.opc.close()
         except Exception:
             pass
 

@@ -20,31 +20,32 @@ FATOR_TEMPO = 1.0           # SÓ para ensaio com servidor_opc_simulado.py acele
                             # Com a planta real, deixe 1.0.
 
 # =============================================================================================
-# 2. OPC UA   >>> PREENCHER no laboratório (use opc_explorar.py para descobrir os NodeIds) <<<
+# 2. OPC DA (OpenOPC / iFIX)
 # =============================================================================================
-OPC_URL = "opc.tcp://localhost:4840"          # endereço do servidor OPC UA do SDCD / Arduino
-OPC_USUARIO = None                            # ou "usuario"
-OPC_SENHA = None                              # ou "senha"
+OPC_HOST = "192.168.164.107"                  # deixe "" se usar "IP::Servidor" em OPC_SERVER
+OPC_SERVER = "Intellution.OPCiFIX.1"          # confirmar com: python opc_explorar.py --servidores
 OPC_TIMEOUT = 4.0                             # [s]
 
-# Leitura: 6 níveis (sinal bruto do transmissor de pressão) e 4 vazões (medidores)
-NODES_NIVEL = {                               # TK1..TK6
-    "TK1": "ns=2;s=LT1", "TK2": "ns=2;s=LT2", "TK3": "ns=2;s=LT3",
-    "TK4": "ns=2;s=LT4", "TK5": "ns=2;s=LT5", "TK6": "ns=2;s=LT6",
-}
-NODES_VAZAO = {                               # vazão de cada bomba física
-    "P1": "ns=2;s=FT1",   # bomba que alimenta TK1
-    "P2": "ns=2;s=FT2",   # bomba que alimenta TK2
-    "PA": "ns=2;s=FTA",   # bomba que alimenta TK4 (parcela cruzada da bomba virtual 1)
-    "PB": "ns=2;s=FTB",   # bomba que alimenta TK3 (parcela cruzada da bomba virtual 2)
-}
-# Escrita: comando das 4 bombas físicas
-NODES_BOMBA = {
-    "P1": "ns=2;s=PUMP1", "P2": "ns=2;s=PUMP2",
-    "PA": "ns=2;s=PUMPA", "PB": "ns=2;s=PUMPB",
-}
-TIPO_COMANDO_OPC = "Double"                   # tipo da variável no servidor: "Double", "Float", "Int16", ...
+PREFIXO = "Fix32.EQ_IFIX"
 
+# Leitura: 6 níveis (PT) e 4 vazões (FT)
+# ATENÇÃO: confirmar na planta qual numeração (1001/1002/1003 e 2001/2002/2003) é topo, meio e base
+TAGS_NIVEL = {
+    "TK1": f"{PREFIXO}.PT-1001.F_CV", "TK2": f"{PREFIXO}.PT-2001.F_CV",
+    "TK3": f"{PREFIXO}.PT-1002.F_CV", "TK4": f"{PREFIXO}.PT-2002.F_CV",
+    "TK5": f"{PREFIXO}.PT-1003.F_CV", "TK6": f"{PREFIXO}.PT-2003.F_CV",
+}
+TAGS_VAZAO = {
+    "P1": f"{PREFIXO}.FT-1001.F_CV",   # bomba que alimenta TK1
+    "P2": f"{PREFIXO}.FT-2001.F_CV",   # bomba que alimenta TK2
+    "PA": f"{PREFIXO}.FT-1002.F_CV",   # bomba que alimenta TK4 (parcela cruzada da bomba virtual 1)
+    "PB": f"{PREFIXO}.FT-2002.F_CV",   # bomba que alimenta TK3 (parcela cruzada da bomba virtual 2)
+}
+# Escrita: comando das 4 bombas físicas (BB)
+TAGS_BOMBA = {
+    "P1": f"{PREFIXO}.BB-1001.F_CV", "P2": f"{PREFIXO}.BB-2001.F_CV",
+    "PA": f"{PREFIXO}.BB-1002.F_CV", "PB": f"{PREFIXO}.BB-2002.F_CV",
+}
 # =============================================================================================
 # 3. CALIBRAÇÕES   >>> PREENCHER com os ensaios (identificacao.py) <<<
 # =============================================================================================

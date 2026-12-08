@@ -176,9 +176,11 @@ def main():
         # fim normal: volta para U_REF
         planta.escrever(conv.comando(conv.virtual_para_fisicas(cfg.U_REF)))
 
-    except (KeyboardInterrupt, RuntimeError) as e:
+    except (KeyboardInterrupt, Exception) as e:
         if isinstance(e, KeyboardInterrupt):
             motivo_fim = "interrompido pelo usuário (Ctrl+C)"
+        else:
+            motivo_fim = f"ERRO: {type(e).__name__}: {e}"
         print(f"\n*** {motivo_fim}: bombas a ZERO ***")
         try:
             planta.escrever({p: cfg.COMANDO_MIN for p in BOMBAS})
