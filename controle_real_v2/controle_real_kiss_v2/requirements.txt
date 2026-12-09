@@ -1,0 +1,6 @@
+numpy
+scipy
+matplotlib
+# No Windows Server 2012 R2 (Python 3.8) para OPC DA:
+# pywin32
+# OpenOPC-Python3x
